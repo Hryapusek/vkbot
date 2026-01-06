@@ -1,7 +1,9 @@
-import vk_api
-import vk_api.longpoll
 import os
 import dotenv
+import time
+
+import vk_api
+import vk_api.longpoll
 
 import constants
 import vk.longpoll
@@ -22,43 +24,34 @@ def is_message_bot_response(user_id: int, text: str) -> bool:
     return False
 
 
-def process_event(api, event) -> bool:
-  """
+def process_event(api, message) -> bool:
+    """
+    Return:
+        bool: True if exit required, False otherwise
+    """
 
-  Return:
-      bool: True if exit required, False otherwise
-  """
     try:
-        if event is None:
+        print(f"Received message: {message}")
+        if is_message_bot_response(message["from_id"], message["text"]):
+            print("Message from me, ignoring")
             return False
-        if event.type == vk_api.longpoll.VkEventType.MESSAGE_NEW:
-            if (
-                event is None
-                or event.user_id is None
-                or event.text is None
-            ):
-                print("Received message with no user_id or text, ignoring")
-                return False
 
-            if is_message_bot_response(event.user_id, event.text):
-                print("Message from me, ignoring")
-                return False
+        target_chat = message["peer_id"]
 
-            target_chat = event.peer_id
+        print(f"Got message in chat {target_chat} from {message['from_id']}")
+        print(f"Sending little response")
 
-            print(f"Got message in chat {target_chat} from {event.user_id}")
-            print(f"Sending little response")
-
-            api.method(
-                "messages.send",
-                {
-                    "peer_id": target_chat,
-                    "message": f"{constants.BOT_PREFIX}\nHello from bot!",
-                    "random_id": 0,
-                },
-            )
+        api.method(
+            "messages.send",
+            {
+                "peer_id": target_chat,
+                "message": f"{constants.BOT_PREFIX}\nHello from bot!",
+                "random_id": 0,
+            },
+        )
     except Exception as e:
         print(f"An error occurred: {e}")
+
     return False
 
 def main():
@@ -66,8 +59,11 @@ def main():
     api = create_api()
     longpoll = vk.longpoll.VkLongPoll(api)
     while True:
-      for event in longpoll:
-          process_event(api, event)
+      for message in longpoll:
+          if process_event(api, message):
+              return
+      print("Waiting for new events...")
+      time.sleep(3)
 
 
 if __name__ == "__main__":

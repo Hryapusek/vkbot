@@ -12,6 +12,7 @@ class VkLongPoll:
 
   def __iter__(self):
     res = self.api.method("messages.getLongPollHistory", {"ts": self.ts, "pts": self.pts})
+    print(f"LongPoll history response: {res}")
     self.pts = res["new_pts"]
     messages = res["messages"]["items"]
 
