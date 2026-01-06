@@ -1,0 +1,4 @@
+penv
+__pycache__
+.vscode
+.env
